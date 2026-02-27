@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drone FMS - Flight Details</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/index.html">All Flights</a>
+      <a href="/flight.html">Flight Details</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="card">
+      <h1>Flight Details</h1>
+      <p class="small">Pass a flight id using <code>?id=&lt;flight_id&gt;</code>.</p>
+      <div id="status" class="small">Loading...</div>
+    </div>
+
+    <div class="card" id="flightCard" style="display:none;">
+      <p><strong>Flight ID:</strong> <span id="flightId"></span></p>
+      <p><strong>Drone ID:</strong> <span id="droneId"></span></p>
+      <p><strong>Upload Time:</strong> <span id="uploadTime"></span></p>
+      <p><strong>File Path:</strong> <span id="filePath"></span></p>
+    </div>
+  </main>
+
+  <script>
+    function getFlightIdFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('id');
+    }
+
+    async function loadFlight() {
+      const status = document.getElementById('status');
+      const flightCard = document.getElementById('flightCard');
+      const flightId = getFlightIdFromQuery();
+
+      if (!flightId) {
+        status.innerHTML = '<span class="error">Missing flight id in URL query.</span>';
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/flights/${flightId}`);
+        const payload = await response.json();
+
+        if (!response.ok) {
+          throw new Error(payload.message || 'Failed to fetch flight details');
+        }
+
+        const flight = payload.data;
+
+        document.getElementById('flightId').textContent = flight.flight_id;
+        document.getElementById('droneId').textContent = flight.drone_id;
+        document.getElementById('uploadTime').textContent = new Date(flight.upload_time).toLocaleString();
+        document.getElementById('filePath').textContent = flight.file_path;
+
+        status.textContent = 'Flight loaded successfully';
+        flightCard.style.display = 'block';
+      } catch (error) {
+        status.innerHTML = `<span class="error">${error.message}</span>`;
+      }
+    }
+
+    loadFlight();
+  </script>
+</body>
+</html>

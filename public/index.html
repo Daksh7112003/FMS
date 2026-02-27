@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drone FMS - Flights</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/index.html">All Flights</a>
+      <a href="/flight.html">Flight Details</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="card">
+      <h1>Flight Logs</h1>
+      <p class="small">Shows all uploaded flight logs.</p>
+      <div id="status" class="small">Loading flights...</div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Flight ID</th>
+            <th>Drone ID</th>
+            <th>Upload Time</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="flightsTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    async function loadFlights() {
+      const tableBody = document.getElementById('flightsTableBody');
+      const status = document.getElementById('status');
+
+      try {
+        const response = await fetch('/api/flights');
+        const payload = await response.json();
+
+        if (!response.ok) {
+          throw new Error(payload.message || 'Failed to fetch flights');
+        }
+
+        const flights = payload.data || [];
+
+        status.textContent = `Loaded ${flights.length} flights`;
+
+        if (flights.length === 0) {
+          tableBody.innerHTML = '<tr><td colspan="4">No flights uploaded yet.</td></tr>';
+          return;
+        }
+
+        tableBody.innerHTML = flights.map((flight) => `
+          <tr>
+            <td>${flight.flight_id}</td>
+            <td>${flight.drone_id}</td>
+            <td>${new Date(flight.upload_time).toLocaleString()}</td>
+            <td><a class="button-link" href="/flight.html?id=${flight.flight_id}">View</a></td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        status.innerHTML = `<span class="error">${error.message}</span>`;
+        tableBody.innerHTML = '<tr><td colspan="4">Unable to load flights.</td></tr>';
+      }
+    }
+
+    loadFlights();
+  </script>
+</body>
+</html>
